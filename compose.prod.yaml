@@ -1,0 +1,53 @@
+# ==============================================================================
+# KindyManage MY - Production Compose Override
+# Usage: docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Note: Never expose database or phpMyAdmin publicly in production.
+# ==============================================================================
+
+services:
+  web:
+    build:
+      args:
+        APP_ENV: production
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      SESSION_COOKIE_SECURE: "true"
+    expose:
+      - "80"
+
+  worker:
+    build:
+      args:
+        APP_ENV: production
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+
+  database:
+    # Database port is intentionally NOT published to host in production.
+
+  public_web:
+    expose:
+      - "80"
+
+  nginx:
+    image: nginx:1.27.3-alpine
+    container_name: kindymanage_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      public_web:
+        condition: service_healthy
+    networks:
+      - kindy_internal
+      - kindy_public_net
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

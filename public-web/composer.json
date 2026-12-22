@@ -1,0 +1,9 @@
+{
+    "name": "kindymanage/public-web",
+    "description": "KindyManage MY Public Marketing Website (PHP 8.2, Database-Free)",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "phpmailer/phpmailer": "^6.9"
+    }
+}

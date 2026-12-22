@@ -1,0 +1,128 @@
+# ==============================================================================
+# KindyManage MY - Base Docker Compose Definition
+# Use with compose.dev.yaml (development) or compose.prod.yaml (production).
+# ==============================================================================
+
+name: kindymanage_my
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: ${APP_ENV:-production}
+    container_name: kindymanage_web
+    env_file:
+      - .env
+    environment:
+      CONTAINER_ROLE: web
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - kindy_private_uploads:/var/www/html/storage/private_uploads
+      - kindy_app_logs:/var/www/html/storage/logs
+      - kindy_sessions:/var/www/html/storage/sessions
+    networks:
+      - kindy_internal
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: ${APP_ENV:-production}
+    container_name: kindymanage_worker
+    env_file:
+      - .env
+    environment:
+      CONTAINER_ROLE: worker
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - kindy_private_uploads:/var/www/html/storage/private_uploads
+      - kindy_app_logs:/var/www/html/storage/logs
+    networks:
+      - kindy_internal
+    command: ["php", "/var/www/html/bin/console", "worker:run"]
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(file_exists(\"/tmp/worker.heartbeat\") && (time() - filemtime(\"/tmp/worker.heartbeat\") < 90) ? 0 : 1);'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  database:
+    image: mysql:8.0.40
+    container_name: kindymanage_db
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-kindymanage}
+      MYSQL_USER: ${DB_USERNAME:-kindy_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change_this_strong_db_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_this_strong_root_password}
+      TZ: UTC
+    volumes:
+      - kindy_mysql_data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/kindy.cnf:ro
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - kindy_internal
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  public_web:
+    build:
+      context: ./public-web
+      dockerfile: Dockerfile
+    container_name: kindymanage_public_web
+    environment:
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost:8079}
+      SYSTEM_LOGIN_URL: ${SYSTEM_LOGIN_URL:-http://localhost:8080/login}
+      PUBLIC_DEFAULT_LOCALE: ${PUBLIC_DEFAULT_LOCALE:-zh-CN}
+      PUBLIC_CONTACT_TO: ${PUBLIC_CONTACT_TO:-}
+      PUBLIC_MAIL_HOST: ${PUBLIC_MAIL_HOST:-}
+      PUBLIC_MAIL_PORT: ${PUBLIC_MAIL_PORT:-587}
+      PUBLIC_MAIL_USERNAME: ${PUBLIC_MAIL_USERNAME:-}
+      PUBLIC_MAIL_PASSWORD: ${PUBLIC_MAIL_PASSWORD:-}
+      PUBLIC_MAIL_ENCRYPTION: ${PUBLIC_MAIL_ENCRYPTION:-tls}
+      PUBLIC_MAIL_FROM_ADDRESS: ${PUBLIC_MAIL_FROM_ADDRESS:-noreply@kindymanage.my}
+    volumes:
+      - kindy_public_logs:/var/www/html/storage/logs
+      - kindy_public_sessions:/var/www/html/storage/sessions
+    networks:
+      - kindy_public_net
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  kindy_internal:
+    driver: bridge
+  kindy_public_net:
+    driver: bridge
+
+volumes:
+  kindy_mysql_data:
+    driver: local
+  kindy_private_uploads:
+    driver: local
+  kindy_app_logs:
+    driver: local
+  kindy_sessions:
+    driver: local
+  kindy_public_logs:
+    driver: local
+  kindy_public_sessions:
+    driver: local

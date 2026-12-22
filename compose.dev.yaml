@@ -1,0 +1,82 @@
+# ==============================================================================
+# KindyManage MY - Development Compose Override
+# Single web entry on http://localhost:8079 (Official Website -> enters SaaS /login)
+# SaaS container (web) has NO directly published host port.
+# Usage: docker compose -f compose.yaml -f compose.dev.yaml --profile dev up -d --build
+# ==============================================================================
+
+services:
+  web:
+    build:
+      args:
+        APP_ENV: development
+    expose:
+      - "80"
+    volumes:
+      - ./:/var/www/html
+      - kindy_private_uploads:/var/www/html/storage/private_uploads
+      - kindy_app_logs:/var/www/html/storage/logs
+      - kindy_sessions:/var/www/html/storage/sessions
+      - /var/www/html/vendor
+      - /var/www/html/public/assets/vendor
+
+  worker:
+    build:
+      args:
+        APP_ENV: development
+    volumes:
+      - ./:/var/www/html
+      - kindy_private_uploads:/var/www/html/storage/private_uploads
+      - kindy_app_logs:/var/www/html/storage/logs
+      - /var/www/html/vendor
+      - /var/www/html/public/assets/vendor
+
+  database:
+    ports:
+      - "127.0.0.1:3307:3306"
+
+  phpmyadmin:
+    image: phpmyadmin:5.2.1-apache
+    container_name: kindymanage_pma
+    profiles: ["dev"]
+    environment:
+      PMA_HOST: database
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 32M
+    ports:
+      - "127.0.0.1:8081:80"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - kindy_internal
+    restart: unless-stopped
+
+  public_web:
+    expose:
+      - "80"
+    volumes:
+      - ./public-web:/var/www/html
+      - kindy_public_logs:/var/www/html/storage/logs
+      - kindy_public_sessions:/var/www/html/storage/sessions
+      - /var/www/html/vendor
+      - /var/www/html/public/assets/vendor
+
+  nginx:
+    image: nginx:1.27.3-alpine
+    container_name: kindymanage_nginx
+    ports:
+      - "127.0.0.1:8079:80"
+    volumes:
+      - ./docker/nginx/dev.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web:
+        condition: service_healthy
+      public_web:
+        condition: service_healthy
+    networks:
+      - kindy_internal
+      - kindy_public_net
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true

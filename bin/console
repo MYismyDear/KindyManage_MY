@@ -1,0 +1,63 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/app/autoload.php';
+
+use App\Console\SuperAdminCommand;
+use App\Database\Migrator;
+use App\Jobs\EmailQueueWorker;
+use Database\Seeders\DatabaseSeeder;
+
+$command = $argv[1] ?? 'help';
+$options = [];
+foreach (array_slice($argv, 2) as $arg) {
+    if (str_starts_with($arg, '--')) {
+        $eq = strpos($arg, '=');
+        if ($eq !== false) {
+            $options[substr($arg, 2, $eq - 2)] = substr($arg, $eq + 1);
+        } else {
+            $options[substr($arg, 2)] = true;
+        }
+    }
+}
+
+exit(match ($command) {
+    'migrate' => (static function (): int {
+        $ran = Migrator::migrate();
+        echo empty($ran) ? "[migrate] Nothing to migrate.\n" : "[migrate] Executed: " . implode(', ', $ran) . "\n";
+        return 0;
+    })(),
+    'migrate:rollback' => (static function () use ($options): int {
+        $steps = (int) ($options['steps'] ?? 1);
+        $rolled = Migrator::rollback($steps);
+        echo empty($rolled) ? "[rollback] Nothing to roll back.\n" : "[rollback] Rolled back: " . implode(', ', $rolled) . "\n";
+        return 0;
+    })(),
+    'migrate:status' => (static function (): int {
+        foreach (Migrator::status() as $row) {
+            echo sprintf("[%s] %s\n", $row['ran'] ? 'RAN' : 'PENDING', $row['migration']);
+        }
+        return 0;
+    })(),
+    'db:seed' => (static function (): int {
+        require_once BASE_PATH . '/database/seeders/DatabaseSeeder.php';
+        DatabaseSeeder::run();
+        echo "[seed] Database seeding completed.\n";
+        return 0;
+    })(),
+    'app:create-super-admin' => SuperAdminCommand::execute($options),
+    'worker:run' => EmailQueueWorker::runLoop(!empty($options['once'])),
+    default => (static function (): int {
+        echo "KindyManage MY Console CLI\n";
+        echo "Commands:\n";
+        echo "  migrate                 Run pending database migrations\n";
+        echo "  migrate:rollback        Rollback last migration batch (--steps=1)\n";
+        echo "  migrate:status          Show migration status\n";
+        echo "  db:seed                 Seed roles, permissions, plans, and templates\n";
+        echo "  app:create-super-admin  Securely initialize the single Platform Super Admin\n";
+        echo "  worker:run              Run background email queue & reminder worker (--once)\n";
+        return 0;
+    })(),
+});
