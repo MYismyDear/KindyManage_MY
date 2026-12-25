@@ -5,6 +5,8 @@
 ---
 <img width="1866" height="1011" alt="image" src="https://github.com/user-attachments/assets/18d448a8-76b2-4d0f-a550-a59dec88eed6" />
 ---
+<img width="1193" height="613" alt="image" src="https://github.com/user-attachments/assets/684136ce-218a-4eb0-aaeb-cba4c5d1bcaa" />
+---
 
 ## 1. Prerequisites
 
