@@ -1,6 +1,8 @@
 # KindyManage MY — Bilingual Kindergarten, Taska & Preschool SaaS Platform
 
 **KindyManage MY** is a production-oriented, multi-tenant SaaS platform built for Malaysian kindergartens, Taska, preschools, and childcare centers. It supports **Simplified Chinese (`zh-CN`)**, **English (`en`)**, and future **Bahasa Melayu (`ms`)** expansion, with Docker-first deployment, OWASP ASVS Level 2–targeted security controls, and direct teacher/admin email communication through **Google Gmail OAuth 2.0** and **Microsoft Outlook Graph API**.
+
+---
 <img width="1866" height="1011" alt="image" src="https://github.com/user-attachments/assets/18d448a8-76b2-4d0f-a550-a59dec88eed6" />
 ---
 
