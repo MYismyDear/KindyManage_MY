@@ -178,3 +178,13 @@ composer audit
 - **Storage permission errors**: Ensure `storage/logs`, `storage/private_uploads`, and `storage/sessions` are writable by `www-data` inside containers (`docker/entrypoint.sh` sets `750` automatically).
 - **Pricing Disclaimer**: Subscription prices shown (Starter RM39, Basic RM79, Professional RM149) are proposed initial market-testing rates for validation only.
 - **Security & Compliance Disclaimer**: Controls target OWASP ASVS Level 2 and Malaysia PDPA best practices; perform independent penetration testing and legal review before claiming formal certification or legal compliance.
+
+---
+
+## License
+
+This repository is provided for learning, reference, and non-commercial use only, under the [Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)](LICENSE).
+
+You are free to read, study, and adapt the code for non-commercial purposes with attribution. **Commercial use is not permitted** without prior written permission from the author.
+
+See the [LICENSE](LICENSE) file for the full terms.
